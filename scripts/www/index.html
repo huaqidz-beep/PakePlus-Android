@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#0d6efd">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>慢病诊疗管理门诊记录</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: #f5f7fa;
+      color: #333;
+      line-height: 1.5;
+      padding-bottom: 80px;
+    }
+    .header {
+      background: #0d6efd;
+      color: white;
+      padding: 16px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    }
+    .header h1 { font-size: 1.25rem; font-weight: 600; }
+    .container { padding: 16px; max-width: 600px; margin: 0 auto; }
+    .btn {
+      display: inline-block;
+      padding: 10px 16px;
+      border: none;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: 500;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.2s;
+    }
+    .btn-primary { background: #0d6efd; color: white; }
+    .btn-primary:active { background: #0b5ed7; }
+    .btn-warning { background: #ffc107; color:#212529;}
+    .btn-danger { background:#dc3545; color:#fff; }
+    .btn-outline {
+      background: white;
+      border: 1px solid #dee2e6;
+      color: #333;
+    }
+    .btn-block { display: block; width: 100%; }
+    .btn-sm { padding: 6px 12px; font-size: 13px; }
+    .card {
+      background: white;
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 12px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    }
+    .card-title { font-weight: 600; font-size: 1.05rem; margin-bottom: 4px; }
+    .card-meta { color: #6c757d; font-size: 0.875rem; }
+    .form-group { margin-bottom: 14px; }
+    .form-group label {
+      display: block;
+      font-size: 0.875rem;
+      font-weight: 500;
+      margin-bottom: 6px;
+      color: #495057;
+    }
+    .form-control {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #ced4da;
+      border-radius: 8px;
+      font-size: 16px;
+      background: #fff;
+    }
+    .form-control:focus {
+      outline: none;
+      border-color: #0d6efd;
+      box-shadow: 0 0 0 3px rgba(13,110,253,0.15);
+    }
+    textarea.form-control { min-height: 100px; resize: vertical; }
+    .nav-bottom {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: white;
+      border-top: 1px solid #e9ecef;
+      display: flex;
+      z-index: 100;
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    .nav-item {
+      flex: 1;
+      text-align: center;
+      padding: 8px 0 6px;
+      font-size: 0.8rem;
+      color: #6c757d;
+      background: none;
+      border: none;
+      cursor: pointer;
+    }
+    .nav-item.active { color: #0d6efd; font-weight: 600; }
+    .nav-item.active svg {
+      stroke: #0d6efd !important;
+    }
+    .nav-item span { display: block; margin-top: 3px; }
+    .page { display: none; }
+    .page.active { display: block; }
+    .empty {
+      text-align: center;
+      padding: 40px 20px;
+      color: #adb5bd;
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 10px;
+      font-size: 0.75rem;
+      background: #e9ecef;
+      color: #495057;
+      margin: 2px;
+    }
+    .badge.hypertension{background:#cfe2ff;color:#052c65;}
+    .badge.diabetes{background:#d1e7dd;color:#0f5132;}
+    .badge.heart{background:#f8d7da;color:#58151c;}
+    .badge.copd{background:#fff3cd;color:#664d03;}
+    .badge.other{background:#e2e3e5;color:#212529;}
+    #qrcode-container {
+      text-align: center;
+      padding: 20px;
+      background: white;
+      border-radius: 12px;
+    }
+    #qrcode-container canvas, #qrcode-container img {
+      margin: 0 auto;
+      max-width: 220px;
+    }
+    .visit-item {
+      border-left: 3px solid #0d6efd;
+      padding-left: 12px;
+      margin-bottom: 16px;
+      position: relative;
+    }
+    .visit-date {
+      font-size: 1rem;
+      color: #000000;
+      margin-bottom: 4px;
+    }
+    .visit-del-btn{
+      position:absolute;
+      right:8px;
+      top:8px;
+      font-size:12px;
+      padding:3px 6px;
+    }
+    .search-box {
+      position: relative;
+      margin-bottom: 12px;
+    }
+    .search-box input {
+      padding-left: 40px;
+    }
+    .search-icon {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #adb5bd;
+    }
+    .backup-bar{
+      display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;
+    }
+    .filter-bar{
+      display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;
+    }
+    input#file-input{display:none;}
+    #reader {
+      width: 100%;
+      max-width: 400px;
+      margin: 0 auto;
+    }
+    .action-bar {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+      flex-wrap: wrap;
+    }
+    .loading-wrap{text-align:center;padding:40px 20px;color:#555;}
+    .remind-block{
+      background:#fff3cd;
+      border-radius:10px;
+      padding:12px;
+      margin-bottom:12px;
+    }
+    .tag-group{
+      display:flex;gap:6px;flex-wrap:wrap;
+      margin-top:8px;
+    }
+    .tag-group label{
+      font-weight:normal;
+      font-size:0.9rem;
+    }
+    /* ==========打印样式========== */
+    #print-iframe {
+      position: absolute;
+      left: -9999px;
+      top: 0;
+      width: 1px;
+      height: 1px;
+      border: none;
+    }
+    @media print {
+      body > *:not(#print-iframe) {
+        display: none !important;
+      }
+      #print-iframe {
+        display: block !important;
+        position: static !important;
+        width: 100% !important;
+        height: auto !important;
+        border: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- 用于打印的隐藏iframe -->
+  <iframe id="print-iframe"></iframe>
+
+  <div class="header">
+    <h1 id="header-title">慢病诊疗管理门诊记录</h1>
+  </div>
+  <div class="container">
+    <div id="loading-wrap" class="loading-wrap">
+      <p>【CDN联网版本，后续可替换为离线内联库】</p>
+      <p id="load-status">准备加载库...</p>
+    </div>
+
+    <div id="page-home" class="page">
+      <div class="remind-block" id="remind-block" style="display:none;">
+        <strong>随访提醒</strong>
+        <div id="remind-list"></div>
+      </div>
+      <div class="search-box">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="search-input" class="form-control" placeholder="搜索：姓名、电话、备注、主诉、处置...">
+      </div>
+      <div class="filter-bar">
+        <button class="btn btn-sm btn-outline filter-all" data-filter="">全部</button>
+        <button class="btn btn-sm btn-outline filter-tag" data-filter="hypertension">高血压</button>
+        <button class="btn btn-sm btn-outline filter-tag" data-filter="diabetes">糖尿病</button>
+        <button class="btn btn-sm btn-outline filter-tag" data-filter="heart">冠心病</button>
+        <button class="btn btn-sm btn-outline filter-tag" data-filter="copd">慢阻肺</button>
+        <button class="btn btn-sm btn-outline filter-tag" data-filter="other">其他慢病</button>
+      </div>
+      <div class="backup-bar">
+        <button type="button" id="btn-export" class="btn btn-warning btn-sm">💾导出全部备份</button>
+        <button type="button" id="btn-openfile" class="btn btn-outline btn-sm">📂从备份恢复</button>
+        <input id="file-input" type="file" accept=".json">
+      </div>
+      <div id="patient-list"></div>
+      <div class="empty" id="empty-home" style="display:none;">
+        还没有患者记录<br>点击下方“新增”开始
+      </div>
+    </div>
+    <div id="page-patient-form" class="page">
+      <div class="card">
+        <div class="form-group">
+          <label>姓名 *</label>
+          <input type="text" id="p-name" class="form-control" placeholder="请输入姓名">
+        </div>
+        <div class="form-group">
+          <label>性别</label>
+          <select id="p-gender" class="form-control">
+            <option value="男">男</option>
+            <option value="女">女</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>年龄</label>
+          <input type="number" id="p-age" class="form-control" placeholder="年龄">
+        </div>
+        <div class="form-group">
+          <label>电话</label>
+          <input type="tel" id="p-phone" class="form-control" placeholder="选填">
+        </div>
+        <div class="form-group">
+          <label>慢病标记（多选）</label>
+          <div class="tag-group">
+            <label><input type="checkbox" name="ptag" value="hypertension"> 高血压</label>
+            <label><input type="checkbox" name="ptag" value="diabetes"> 糖尿病</label>
+            <label><input type="checkbox" name="ptag" value="heart"> 冠心病</label>
+            <label><input type="checkbox" name="ptag" value="copd"> 慢阻肺</label>
+            <label><input type="checkbox" name="ptag" value="other"> 其他慢病</label>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>备注（既往史/过敏史等）</label>
+          <textarea id="p-note" class="form-control" placeholder="选填"></textarea>
+        </div>
+        <button type="button" id="btn-save-patient" class="btn btn-primary btn-block">保存患者</button>
+        <button type="button" id="btn-cancel-patient" class="btn btn-outline btn-block" style="margin-top:8px;">取消</button>
+      </div>
+    </div>
+    <div id="page-patient-detail" class="page">
+      <div class="card" id="patient-info"></div>
+      <div class="action-bar">
+        <button type="button" id="btn-add-visit" class="btn btn-primary btn-sm">+ 添加就诊记录</button>
+        <button type="button" id="btn-qrcode" class="btn btn-outline btn-sm">生成复诊二维码</button>
+        <button type="button" id="btn-edit-patient" class="btn btn-outline btn-sm">编辑资料</button>
+        <button type="button" id="btn-delete-patient" class="btn btn-danger btn-sm">🗑删除患者</button>
+      </div>
+      <h3 style="margin: 20px 0 12px; font-size: 1rem;">就诊记录</h3>
+      <div id="visit-list"></div>
+      <div class="empty" id="empty-visits" style="display:none;">暂无就诊记录</div>
+    </div>
+    <div id="page-visit-form" class="page">
+      <div class="card">
+        <div class="form-group">
+          <label>就诊时间</label>
+          <input type="datetime-local" id="v-date" class="form-control">
+        </div>
+        <div class="form-group">
+          <label>当前情况（主诉+慢病控制情况）*</label>
+          <textarea id="v-situation" class="form-control" placeholder="例如：高血压随访，近一周血压波动..."></textarea>
+        </div>
+        <div class="form-group">
+          <label>处置（评估+用药调整）*</label>
+          <textarea id="v-treatment" class="form-control" placeholder="例如：血压评估，维持原方案，下月随访..."></textarea>
+        </div>
+        <div class="form-group">
+          <label>计划随访日期（留空=无随访提醒）</label>
+          <input type="date" id="v-follow" class="form-control">
+        </div>
+        <button type="button" id="btn-save-visit" class="btn btn-primary btn-block">保存记录</button>
+        <button type="button" id="btn-cancel-visit" class="btn btn-outline btn-block" style="margin-top:8px;">取消</button>
+      </div>
+    </div>
+    <div id="page-scan" class="page">
+      <div class="card">
+        <p style="margin-bottom:12px; color:#6c757d; font-size:0.9rem;">扫描患者复诊二维码，自动调取慢病档案<br>⚠需要摄像头权限</p>
+        <div id="reader"></div>
+        <button type="button" id="btn-stopscan" class="btn btn-outline btn-block" style="margin-top:12px;">关闭扫码</button>
+      </div>
+    </div>
+    <div id="page-qrcode" class="page">
+      <div class="card">
+        <div id="qrcode-container"></div>
+        <p style="text-align:center; margin-top:12px; color:#6c757d; font-size:0.9rem;" id="qr-patient-name"></p>
+        <p style="text-align:center; font-size:0.8rem; color:#adb5bd;">患者编号：<span id="qr-patient-id"></span></p>
+        <p style="text-align:center;font-size:0.8rem;color:#198754;margin:8px 0;">复诊识别编码：<span id="qr-code-text"></span></p>
+        <button type="button" id="btn-qr-print" class="btn btn-primary btn-block" style="margin-top:10px;">🖨打印二维码</button>
+        <button type="button" id="btn-qr-back" class="btn btn-outline btn-block" style="margin-top:8px;">返回</button>
+      </div>
+    </div>
+  </div>
+  <div class="nav-bottom">
+    <button type="button" id="nav-home-btn" class="nav-item">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#6c757d" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+        <polyline points="14 2 14 8 20 8"></polyline>
+        <line x1="16" y1="13" x2="8" y2="13"></line>
+        <line x1="16" y1="17" x2="8" y2="17"></line>
+        <polyline points="10 9 9 9 8 9"></polyline>
+      </svg>
+      <span>患者</span>
+    </button>
+    <button type="button" id="nav-scan-btn" class="nav-item">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#6c757d" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 7V5a2 2 0 0 1 2-2h2"></path>
+        <path d="M17 3h2a2 2 0 0 1 2 2v2"></path>
+        <path d="M21 17v2a2 2 0 0 1-2 2h-2"></path>
+        <path d="M7 21H5a2 2 0 0 1-2-2v-2"></path>
+        <line x1="7" y1="12" x2="17" y2="12"></line>
+        <line x1="12" y1="7" x2="12" y2="17"></line>
+      </svg>
+      <span>扫码复诊</span>
+    </button>
+    <button type="button" id="nav-add-btn" class="nav-item">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#6c757d" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="9"></circle>
+        <line x1="12" y1="8" x2="12" y2="16"></line>
+        <line x1="8" y1="12" x2="16" y2="12"></line>
+      </svg>
+      <span>新增</span>
+    </button>
+  </div>
+
+<script>
+let db;
+let currentPatientId = null;
+let html5QrCode = null;
+let isEditingPatient = false;
+let scanLock = false;
+let activeFilter = "";
+
+const libList = [
+  { name:"Dexie(数据库)", src:"https://cdn.jsdelivr.net/npm/dexie@3.2.4/dist/dexie.min.js" },
+  { name:"QRCodeJS(二维码生成)", src:"https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js" },
+  { name:"Html5Qrcode(扫码解码)", src:"https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.0/html5-qrcode.min.js" }
+];
+
+function updateLoadStatus(text){
+  document.getElementById('load-status').innerText = text;
+}
+
+function loadScript(item){
+  return new Promise((resolve,reject)=>{
+    const s = document.createElement('script');
+    s.src = item.src;
+    s.onload = ()=>resolve(`✅${item.name}加载完成`);
+    s.onerror = ()=>reject(`❌库【${item.name}】加载失败，请检查网络或者CDN访问策略`);
+    document.head.appendChild(s);
+  })
+}
+
+async function loadAllLibs(){
+  try{
+    for(const lib of libList){
+      updateLoadStatus(`正在下载：${lib.name}`);
+      const msg = await loadScript(lib);
+      updateLoadStatus(msg);
+    }
+    updateLoadStatus("🎉全部库加载完毕，启动业务");
+    setTimeout(startApp,200);
+  }catch(err){
+    updateLoadStatus(err);
+    alert(err);
+  }
+}
+
+function startApp(){
+  document.getElementById('loading-wrap').style.display = 'none';
+  document.getElementById('page-home').classList.add('active');
+  document.getElementById('nav-home-btn').classList.add('active');
+
+  db = new Dexie('ClinicRecordsV2');
+  db.version(1).stores({
+    patients: '++id, name, phone, createdAt, tags',
+    visits: '++id, patientId, visitDate, followDate'
+  });
+  bindEvents();
+  loadPatients();
+  loadRemindList();
+}
+
+function bindEvents(){
+  document.getElementById('nav-home-btn').addEventListener('click',()=>showPage('home'));
+  document.getElementById('nav-scan-btn').addEventListener('click',()=>startScan());
+  document.getElementById('nav-add-btn').addEventListener('click',()=>showPage('patient-form'));
+
+  document.getElementById('btn-export').addEventListener('click',exportAllBackup);
+  document.getElementById('btn-openfile').addEventListener('click',()=>document.getElementById('file-input').click());
+  document.getElementById('file-input').addEventListener('change',e=>{
+    if(e.target.files[0]) importBackupFile(e.target.files[0]);
+  });
+
+  document.getElementById('btn-save-patient').addEventListener('click',savePatient);
+  document.getElementById('btn-cancel-patient').addEventListener('click',()=>showPage('home'));
+  document.getElementById('btn-add-visit').addEventListener('click',showAddVisit);
+  document.getElementById('btn-qrcode').addEventListener('click',showQRCode);
+  document.getElementById('btn-edit-patient').addEventListener('click',editCurrentPatient);
+  document.getElementById('btn-delete-patient').addEventListener('click',deleteCurrentPatient);
+
+  document.getElementById('btn-save-visit').addEventListener('click',saveVisit);
+  document.getElementById('btn-cancel-visit').addEventListener('click',backToPatientDetail);
+  document.getElementById('btn-stopscan').addEventListener('click',stopScan);
+  document.getElementById('btn-qr-back').addEventListener('click',backToPatientDetail);
+  document.getElementById('btn-qr-print').addEventListener('click',printQrCode);
+  document.getElementById('search-input').addEventListener('input',e=>loadPatients(e.target.value.trim()));
+
+  document.querySelectorAll('.filter-bar button').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      activeFilter = btn.dataset.filter;
+      loadPatients(document.getElementById('search-input').value.trim());
+    })
+  })
+}
+
+function showPage(pageName) {
+  if(html5QrCode) {
+    try {
+      html5QrCode.stop().catch(()=>{});
+    } catch (ignore) {}
+    html5QrCode = null;
+    scanLock = false;
+  }
+
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + pageName).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  if (pageName === 'home') {
+    document.getElementById('nav-home-btn').classList.add('active');
+    document.getElementById('header-title').textContent = '慢病诊疗管理门诊记录';
+    loadPatients();
+    loadRemindList();
+  } else if (pageName === 'patient-form') {
+    document.getElementById('nav-add-btn').classList.add('active');
+    document.getElementById('header-title').textContent = isEditingPatient ? '编辑患者' : '新增患者';
+    if (!isEditingPatient) clearPatientForm();
+  } else if (pageName === 'scan') {
+    document.getElementById('nav-scan-btn').classList.add('active');
+    document.getElementById('header-title').textContent = '扫码调出';
+  } else if (pageName === 'patient-detail') {
+    document.getElementById('header-title').textContent = '患者详情';
+  } else if (pageName === 'visit-form') {
+    document.getElementById('header-title').textContent = '添加就诊记录';
+  } else if (pageName === 'qrcode') {
+    document.getElementById('header-title').textContent = '患者二维码';
+  }
+}
+
+async function loadRemindList(){
+  const today = new Date().toISOString().split('T')[0];
+  const allVisits = await db.visits.where('followDate').notEqual('').toArray();
+  const remind = [];
+  for(const v of allVisits){
+    if(!v.followDate) continue;
+    const p = await db.patients.get(v.patientId);
+    if(!p) continue;
+    if(v.followDate <= today){
+      remind.push({patient:p,visit:v,type:"逾期"});
+    }else{
+      const d = new Date(v.followDate);
+      const t = new Date(today);
+      const diff = Math.round((d-t)/(1000*60*60*24));
+      if(diff <=7){
+        remind.push({patient:p,visit:v,type:"临近"});
+      }
+    }
+  }
+  const block = document.getElementById('remind-block');
+  const listEl = document.getElementById('remind-list');
+  if(remind.length === 0){
+    block.style.display = "none";
+    return;
+  }
+  block.style.display = "block";
+  listEl.innerHTML = remind.map(r=>`
+    <div style="margin:4px 0;">
+      ${r.type === "逾期" ? "🔴" : "🟡"} ${escapeHtml(r.patient.name)}：随访日期 ${r.visit.followDate}（${r.type}）
+    </div>
+  `).join("");
+}
+
+async function loadPatients(keyword = '') {
+  let patients = await db.patients.orderBy('createdAt').reverse().toArray();
+  if(activeFilter){
+    patients = patients.filter(p=>p.tags && p.tags.includes(activeFilter));
+  }
+  if (keyword) {
+    const kw = keyword.toLowerCase();
+    const allVisits = await db.visits.toArray();
+    patients = patients.filter(p => {
+      const matchBasic = (p.name && p.name.toLowerCase().includes(kw)) ||
+        (p.phone && p.phone.includes(kw)) ||
+        (p.note && p.note.toLowerCase().includes(kw));
+      if(matchBasic) return true;
+      return allVisits.some(v=>v.patientId === p.id && (
+        v.situation.toLowerCase().includes(kw) ||
+        v.treatment.toLowerCase().includes(kw)
+      ));
+    });
+  }
+  const listEl = document.getElementById('patient-list');
+  const emptyEl = document.getElementById('empty-home');
+  if (patients.length === 0) {
+    listEl.innerHTML = '';
+    emptyEl.style.display = 'block';
+    return;
+  }
+  emptyEl.style.display = 'none';
+  listEl.innerHTML = patients.map(p => {
+    const tagHtml = (p.tags||[]).map(t=>`<span class="badge ${t}">${tagName(t)}</span>`).join("");
+    return `
+    <div class="card" data-pid="${p.id}" style="cursor:pointer;">
+      <div class="card-title">${escapeHtml(p.name)} <span class="badge">${p.gender || ''} ${p.age ? p.age + '岁' : ''}</span></div>
+      ${tagHtml}
+      <div class="card-meta">${p.phone || '无电话'} · ${formatDate(p.createdAt)}</div>
+    </div>
+  `;
+  }).join('');
+  document.querySelectorAll('#patient-list .card[data-pid]').forEach(card=>{
+    card.addEventListener('click',()=>{
+      const pid = parseInt(card.dataset.pid);
+      openPatient(pid);
+    })
+  })
+}
+function tagName(t){
+  const map = {hypertension:"高血压",diabetes:"糖尿病",heart:"冠心病",copd:"慢阻肺",other:"其他慢病"};
+  return map[t]||t;
+}
+
+function clearPatientForm() {
+  document.getElementById('p-name').value = '';
+  document.getElementById('p-gender').value = '男';
+  document.getElementById('p-age').value = '';
+  document.getElementById('p-phone').value = '';
+  document.getElementById('p-note').value = '';
+  document.querySelectorAll('input[name="ptag"]').forEach(cb=>cb.checked = false);
+  isEditingPatient = false;
+  currentPatientId = null;
+}
+
+async function savePatient() {
+  const name = document.getElementById('p-name').value.trim();
+  if (!name) {
+    alert('请填写姓名');
+    return;
+  }
+  const tags = Array.from(document.querySelectorAll('input[name="ptag"]:checked')).map(cb=>cb.value);
+  const data = {
+    name,
+    gender: document.getElementById('p-gender').value,
+    age: document.getElementById('p-age').value ? parseInt(document.getElementById('p-age').value) : null,
+    phone: document.getElementById('p-phone').value.trim(),
+    note: document.getElementById('p-note').value.trim(),
+    tags,
+    createdAt: new Date().toISOString()
+  };
+  if (isEditingPatient && currentPatientId) {
+    await db.patients.update(currentPatientId, data);
+    alert('修改成功');
+    openPatient(currentPatientId);
+  } else {
+    const id = await db.patients.add(data);
+    alert('添加成功');
+    openPatient(id);
+  }
+}
+
+async function openPatient(id) {
+  currentPatientId = id;
+  const patient = await db.patients.get(id);
+  if (!patient) {
+    alert('患者不存在');
+    showPage('home');
+    return;
+  }
+  const tagHtml = (patient.tags||[]).map(t=>`<span class="badge ${t}">${tagName(t)}</span>`).join("");
+  document.getElementById('patient-info').innerHTML = `
+    <div class="card-title">${escapeHtml(patient.name)}</div>
+    ${tagHtml}
+    <div class="card-meta" style="margin-top:6px;">
+      ${patient.gender || ''} ${patient.age ? patient.age + '岁' : ''}<br>
+      ${patient.phone ? '电话：' + escapeHtml(patient.phone) + '<br>' : ''}
+      ${patient.note ? '备注：' + escapeHtml(patient.note) : ''}
+    </div>
+  `;
+  const visits = await db.visits.where('patientId').equals(id).reverse().sortBy('visitDate');
+  const visitList = document.getElementById('visit-list');
+  const emptyVisits = document.getElementById('empty-visits');
+  if (visits.length === 0) {
+    visitList.innerHTML = '';
+    emptyVisits.style.display = 'block';
+  } else {
+    emptyVisits.style.display = 'none';
+    visitList.innerHTML = visits.map(v => `
+      <div class="visit-item" data-vid="${v.id}">
+        <button class="btn btn-sm btn-danger visit-del-btn">删除本条</button>
+        <div class="visit-date">${formatDateTime(v.visitDate)}</div>
+        ${v.followDate ? `<div style="color:#994b00;">计划随访：${v.followDate}</div>` : ""}
+        <div><strong>当前情况：</strong>${escapeHtml(v.situation)}</div>
+        <div style="margin-top:6px;"><strong>处置：</strong>${escapeHtml(v.treatment)}</div>
+      </div>
+    `).join('');
+    document.querySelectorAll('.visit-del-btn').forEach(btn=>{
+      btn.addEventListener('click',async ()=>{
+        const vid = parseInt(btn.closest('.visit-item').dataset.vid);
+        if(!confirm("确定删除这条就诊记录？")) return;
+        await db.visits.delete(vid);
+        openPatient(currentPatientId);
+      })
+    })
+  }
+  showPage('patient-detail');
+}
+
+async function deleteCurrentPatient(){
+  if(!currentPatientId) return;
+  const confirmDel = confirm("⚠确定要删除该患者？\n全部就诊记录一并清除，不可恢复！");
+  if(!confirmDel) return;
+  await db.visits.where("patientId").equals(currentPatientId).delete();
+  await db.patients.delete(currentPatientId);
+  alert("已删除患者及关联就诊记录");
+  currentPatientId = null;
+  showPage("home");
+}
+
+function editCurrentPatient() {
+  if (!currentPatientId) return;
+  isEditingPatient = true;
+  db.patients.get(currentPatientId).then(p => {
+    document.getElementById('p-name').value = p.name || '';
+    document.getElementById('p-gender').value = p.gender || '男';
+    document.getElementById('p-age').value = p.age || '';
+    document.getElementById('p-phone').value = p.phone || '';
+    document.getElementById('p-note').value = p.note || '';
+    document.querySelectorAll('input[name="ptag"]').forEach(cb=>cb.checked = (p.tags||[]).includes(cb.value));
+    showPage('patient-form');
+  });
+}
+
+function showAddVisit() {
+  const now = new Date();
+  const localStr = now.toISOString().slice(0,16);
+  document.getElementById('v-date').value = localStr;
+  document.getElementById('v-situation').value = '';
+  document.getElementById('v-treatment').value = '';
+  document.getElementById('v-follow').value = '';
+  showPage('visit-form');
+}
+
+async function saveVisit() {
+  const visitDate = document.getElementById('v-date').value;
+  const situation = document.getElementById('v-situation').value.trim();
+  const treatment = document.getElementById('v-treatment').value.trim();
+  const followDate = document.getElementById('v-follow').value.trim();
+  if (!visitDate || !situation || !treatment) {
+    alert('就诊时间、当前情况、处置均为必填');
+    return;
+  }
+  await db.visits.add({
+    patientId: currentPatientId,
+    visitDate,
+    situation,
+    treatment,
+    followDate
+  });
+  alert('记录已保存');
+  openPatient(currentPatientId);
+}
+
+function backToPatientDetail() {
+  if (currentPatientId) openPatient(currentPatientId);
+  else showPage('home');
+}
+
+async function showQRCode() {
+  if (!currentPatientId) return;
+  const patient = await db.patients.get(currentPatientId);
+  document.getElementById('qr-patient-name').textContent = patient.name;
+  document.getElementById('qr-patient-id').textContent = currentPatientId;
+  const qrText = 'CLINIC:' + currentPatientId;
+  document.getElementById('qr-code-text').textContent = qrText;
+  const container = document.getElementById('qrcode-container');
+  container.innerHTML = '';
+  try{
+    new QRCode(container, {
+      text: qrText,
+      width:220,
+      height:220,
+      colorDark : "#000000",
+      colorLight : "#ffffff",
+      correctLevel : QRCode.CorrectLevel.H
+    });
+  }catch(err){
+    container.innerHTML = `<p style="color:red;">二维码渲染失败</p>`;
+    console.error("二维码异常",err);
+  }
+  showPage('qrcode');
+}
+
+async function printQrCode(){
+  const patientName = document.getElementById("qr-patient-name").innerText;
+  const patientId = document.getElementById("qr-patient-id").innerText;
+  const qrText = document.getElementById("qr-code-text").innerText;
+  const canvasDom = document.querySelector("#qrcode-container canvas");
+  if(!canvasDom){
+    alert("二维码尚未生成，无法打印");
+    return;
+  }
+  const dataUrl = canvasDom.toDataURL("image/png");
+  const iframe = document.getElementById("print-iframe");
+  const printHtml = `
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{text-align:center;padding:20px;}
+img{max-width:220px;margin:20px auto;}
+p{margin:6px 0;font-size:14px;}
+</style>
+</head>
+<body>
+<p>患者：${escapeHtml(patientName)}</p>
+<p>编号：${escapeHtml(patientId)}</p>
+<img src="${dataUrl}">
+<p>${escapeHtml(qrText)}</p>
+</body>
+</html>`;
+  iframe.contentDocument.open();
+  iframe.contentDocument.write(printHtml);
+  iframe.contentDocument.close();
+  await new Promise(resolve=>setTimeout(resolve,350));
+  iframe.contentWindow.print();
+}
+
+function startScan() {
+  showPage('scan');
+  if (html5QrCode) {
+    html5QrCode.stop().catch(() => {});
+  }
+  scanLock = false;
+  html5QrCode = new Html5Qrcode("reader");
+  html5QrCode.start(
+    { facingMode: "environment" },
+    { fps: 10, qrbox: { width: 250, height: 250 } },
+    onScanSuccess,
+    (warn)=>{}
+  ).catch(err => {
+    let tip = "打开摄像头失败";
+    if(String(err).includes("permission")) tip = "摄像头权限被拒绝，请在系统设置授予权限";
+    alert(tip);
+    console.error("扫码启动异常",err);
+    showPage('home');
+  });
+}
+
+function onScanSuccess(decodedText) {
+  if(scanLock) return;
+  scanLock = true;
+  setTimeout(()=>scanLock = false,1500);
+  if (html5QrCode) {
+    html5QrCode.stop().then(()=>{html5QrCode=null;}).catch(()=>{});
+  }
+  let patientId = null;
+  if (decodedText.startsWith('CLINIC:')) {
+    patientId = parseInt(decodedText.replace('CLINIC:', ''));
+  } else {
+    patientId = parseInt(decodedText);
+  }
+  if (patientId && !isNaN(patientId)) {
+    openPatient(patientId);
+  } else {
+    alert('无法识别的二维码');
+    showPage('home');
+  }
+}
+
+function stopScan() {
+  if (html5QrCode) {
+    html5QrCode.stop().then(() => { html5QrCode = null; }).catch(() => {});
+  }
+  showPage('home');
+}
+
+async function exportAllBackup(){
+  try{
+    const patients = await db.patients.toArray();
+    const visits = await db.visits.toArray();
+    const backup = {
+      exportTime: new Date().toISOString(),
+      version:"2.0",
+      patients,
+      visits
+    };
+    const jsonText = JSON.stringify(backup,null,2);
+    const blob = new Blob([jsonText], {type:"application/json;charset=utf-8"});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    const now = new Date();
+    const filename = `慢病随访备份_${now.getFullYear()}${(now.getMonth()+1).toString().padStart(2,'0')}${now.getDate().toString().padStart(2,'0')}.json`;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    alert(`备份文件【${filename}】已下载保存！`);
+  }catch(err){
+    console.error(err);
+    alert("导出备份失败："+err.message);
+  }
+}
+
+async function importBackupFile(file){
+  if(!file) return;
+  try{
+    const text = await file.text();
+    const backup = JSON.parse(text);
+    if(!backup.patients || !backup.visits){
+      alert("备份文件格式不对，无法识别！");
+      return;
+    }
+    const ok = confirm(`备份包含：${backup.patients.length} 位患者，${backup.visits.length} 条就诊记录。\n导入将覆盖现有全部数据，确认继续？`);
+    if(!ok) return;
+    await db.patients.clear();
+    await db.visits.clear();
+    if(backup.patients.length>0) await db.patients.bulkPut(backup.patients);
+    if(backup.visits.length>0) await db.visits.bulkPut(backup.visits);
+    alert("✅数据恢复成功！");
+    loadPatients();
+    loadRemindList();
+  }catch(err){
+    console.error(err);
+    alert("恢复备份失败："+err.message);
+  }
+}
+
+function formatDate(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  return `${d.getFullYear()}-${(d.getMonth()+1).toString().padStart(2,'0')}-${d.getDate().toString().padStart(2,'0')}`;
+}
+
+function formatDateTime(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  return `${formatDate(iso)} ${d.getHours().toString().padStart(2,'0')}:${d.getMinutes().toString().padStart(2,'0')}`;
+}
+
+function escapeHtml(text) {
+  if (!text) return '';
+  const div = document.createElement('div');
+  div.textContent = text;
+  return div.innerHTML;
+}
+
+loadAllLibs();
+</script>
+</body>
+</html>
